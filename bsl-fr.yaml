@@ -31,7 +31,7 @@
 # =============================================================================
 
 version: 1
-updated_at: "2026-12-20"
+updated_at: "2026-12-28"
 scope: France
 license: MIT
 
@@ -161,6 +161,42 @@ entries:
       - https://www.signal-arnaques.com/scam/view/933622
     false_positives: []
     advice: "Créancier signalé pour des prélèvements mensuels non autorisés."
+
+  - id: sepa-resolve-collect
+    type: label
+    channel: sepa_debit
+    category: unauthorized_sepa_debit
+    pattern: 'RESOLVE ?COLLECT'
+    examples: ["Resolve Collect"]
+    typical_amounts: [6.00, 7.59]
+    confidence: medium
+    status: reported
+    first_seen: "2026"
+    sources:
+      - https://www.aidebtsassurance.com/retrouver-origine-prelevement/
+      - https://mailarnaque.fr/prelevement-inconnu/resolve-collect
+      - https://www.signal-arnaques.com/scam/view/937701
+    false_positives: ["Sans rapport avec le logiciel vidéo DaVinci Resolve. Aucun service facturé sous ce nom n'a été identifié publiquement."]
+    advice: "Petit prélèvement mensuel (6 € puis 7,59 €) signalé par des utilisateurs qui disent n'avoir signé aucun mandat. Vérifiez l'identifiant créancier (ICS) dans le détail de l'opération, contestez le prélèvement auprès de votre banque et révoquez le mandat si vous ne l'avez pas autorisé."
+
+  - id: sepa-med-collect
+    type: label
+    channel: sepa_debit
+    category: unauthorized_sepa_debit
+    pattern: '(^| )MED ?COLLECT( |$)'
+    examples: ["MED COLLECT SLU", "MED COLLECT S L U", "MED COLLECT.S.LU", "Med Collect"]
+    typical_amounts: [7.49]
+    confidence: low
+    status: reported
+    first_seen: "2026"
+    sources:
+      - https://info.signal-arnaques.com/remboursement/prlvt/med-collect-prelevement-2/
+      - https://www.signal-arnaques.com/scam/view/917592
+      - https://www.signal-arnaques.com/scam/view/928852
+      - https://www.signal-arnaques.com/scam/view/929704
+      - https://www.signal-arnaques.com/scam/view/931858
+    false_positives: ["Un organisme de recouvrement de frais médicaux au nom proche : vérifier l'identifiant créancier (ICS)."]
+    advice: "Créancier signalé à plusieurs reprises pour un prélèvement de 7,49 €. Vérifiez l'identifiant créancier (ICS) dans le détail de l'opération et contestez auprès de votre banque si vous n'avez signé aucun mandat."
 
   - id: sepa-offre-web
     type: label
@@ -399,6 +435,42 @@ entries:
     false_positives: ["Abonnement Lomirax Club souscrit volontairement."]
     advice: "Une commande sur lomirax.com (beauté, bien-être) peut s'accompagner d'un abonnement « Lomirax Club » de 49,80 € par mois après 14 jours d'essai. Résiliez sur le site et demandez le remboursement si vous n'y avez pas consenti."
 
+  - id: cb-easy-rsv
+    type: label
+    channel: all
+    category: opaque_subscription
+    pattern: 'EASY ?RSV|LEAF LIGHT LIMITED'
+    examples: ["Easy RSV", "easy-rsv.com", "Leaf Light Limited"]
+    typical_amounts: [0.01, 19.00, 29.00, 39.00, 49.00, 59.00, 69.00]
+    confidence: medium
+    status: reported
+    first_seen: "2025-08"
+    sources:
+      - https://www.clubic.com/actualite-580468-sites-de-reservations-epingles-par-la-repression-des-fraudes-qui-leur-reproche-de-gros-manquements.html
+      - https://mailarnaque.fr/prelevement-inconnu/easy-rsv
+      - https://warning-trading.com/consommation/servi-life-easy-rsv-dgccrf-avis/
+    false_positives: ["Abonnement de conciergerie Easy RSV souscrit en connaissance de cause."]
+    advice: "Une réservation (restaurant, par exemple) validée par 0,01 € peut ouvrir un abonnement mensuel de conciergerie après 3 jours d'essai. En 2025, la DGCCRF a enjoint à l'exploitant du site de cesser de dissimuler cet abonnement. Résiliez sur le site et demandez le remboursement si vous n'y avez pas consenti."
+
+  - id: cb-hpy-123notices
+    type: label
+    channel: card
+    category: opaque_subscription
+    pattern: '123 ?NOTICES?|NOTICES? ?HELP'
+    examples: ["Hpy*123notices", "CBHPY 123notice", "HPY*notices-help LONDON GBR"]
+    typical_amounts: [0.45, 47.90]
+    confidence: medium
+    status: reported
+    first_seen: "2023-08"
+    sources:
+      - https://123notices.com/fr/pricing
+      - https://stopprelevement.com/notice-en-ligne-larnaque-des-sites-par-abonnement/
+      - https://www.trustpilot.com/review/123notices.com
+      - https://info.signal-arnaques.com/remboursement/prlvt/123notices/
+      - https://www.signal-arnaques.com/scam/view/916830
+    false_positives: ["Abonnement à un site de notices souscrit volontairement."]
+    advice: "Le téléchargement d'une notice à 0,45 € ouvre un essai de 3 jours, suivi d'un abonnement de 47,90 € par mois. Résiliez sur le site et demandez le remboursement si vous n'y avez pas consenti."
+
 # -----------------------------------------------------------------------------
 # Heuristiques : motifs génériques, à combiner avec le contexte
 # Score suggéré = poids de l'heuristique, cumulable avec les signaux contextuels.
@@ -505,12 +577,18 @@ phishing_campaigns:
   - id: phish-faux-abonnement-69
     period: "2026-06 →"
     description: >
-      Mails annonçant un renouvellement d'abonnement de 69 € ou 69,90 €
-      (souvent au nom d'Amazon Prime), contenant le vrai IBAN, le nom et le
-      BIC de la victime. Objectif : faire appeler un faux service client.
+      Mails annonçant un renouvellement d'abonnement de 69 € à 69,99 €
+      (souvent au nom d'Amazon Prime, parfois d'un service inconnu comme
+      « Courshelf Pro »), contenant souvent le vrai IBAN, le nom et le
+      BIC de la victime. Objectif : faire appeler un faux service client ou
+      saisir la carte et les identifiants bancaires sur une fausse page
+      d'annulation.
     sources:
       - https://www.economiematin.fr/?p=224756
       - https://www.signal-arnaques.com/scam/view/931129
+      - https://www.senioractu.com/Arnaque-a-69-euros-votre-vrai-IBAN-dans-le-mail-et-un-piege-bien-plus-grave-apres-le-clic_a27798.html
+      - https://synaris.fr/arnaques/courshelf/
+      - https://info.signal-arnaques.com/actualites/flash-arnaques-22-decembre-2026-faux-abonnement-iban/
   - id: phish-faux-virement-nouvel-appareil
     period: "2026 →"
     description: >
@@ -521,10 +599,23 @@ phishing_campaigns:
       - https://www.signal-arnaques.com/scam/view/935381
   - id: phish-frais-colis
     period: "2020 →"
-    description: "SMS ou mails de faux transporteurs réclamant 1 à 3 € de frais ; le paiement souscrit un abonnement caché."
+    description: "SMS ou mails de faux transporteurs réclamant 1 à 5 € de frais ; le paiement peut souscrire un abonnement caché."
     sources:
       - https://www.lyoncapitale.fr/actualite/frais-de-livraison-chronopost-le-retour-dune-arnaque-par-mail
       - https://www.quechoisir.org/actualite-tentative-de-phishing-l-arnaque-au-colis-est-de-retour-n79263/
+      - https://www.economiematin.fr/arnaque-dhl-colis-retard-mail-490-euros
+  - id: phish-faux-numero-opposition
+    period: "2025-12 →"
+    description: >
+      SMS sans lien annonçant un paiement suspect (par exemple « Paiement de
+      978,00 € détecté sur lassuranceretraite.fr ») et invitant à appeler un
+      faux « Centre d'Opposition ». Au téléphone, un faux conseiller obtient
+      les codes ou fait valider de vrais paiements « pour les annuler ».
+      Aucun paiement n'a eu lieu au moment du SMS.
+    sources:
+      - https://www.lassuranceretraite.fr/portail-info/hors-menu/actualites-nationales/actif/2026/sms-courriels-frauduleux.html
+      - https://www.economiematin.fr/faux-numero-opposition-bancaire-sms-reflexes-6-novembre-2026-0055
+      - https://selectra.info/telecom/actualites/marche/sms-paiement-detecte-appelez-opposition
   - id: phish-faux-prelevement-banque-de-france
     period: "2026-11 →"
     description: >
